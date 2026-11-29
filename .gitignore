@@ -34,3 +34,7 @@ Thumbs.db
 *.swo
 *~
 .env
+
+# Model checkpoints & saved weights
+results/
+saved_models/

@@ -93,22 +93,23 @@ model = AutoModelForSequenceClassification.from_pretrained(
 )
 
 training_args = TrainingArguments(
-    output_dir="./results/xlmr_politeness",
-    eval_strategy="epoch",
-    save_strategy="epoch",
-    learning_rate=2e-5,
-    per_device_train_batch_size=16,
-    per_device_eval_batch_size=32,
-    num_train_epochs=6,
-    weight_decay=0.01,
-    bf16=True,                       # Native on RTX 5090
-    load_best_model_at_end=True,
-    metric_for_best_model="macro_f1",
-    greater_is_better=True,
-    save_total_limit=1,              # Only keep the best checkpoint on disk
-    seed=42,
-    logging_steps=10,
-    report_to="none",                # Disable W&B prompts
+    output_dir="./results/xlmr_politeness",  
+    eval_strategy="epoch",                  
+    save_strategy="epoch",                   
+    learning_rate=2e-5,                      
+    per_device_train_batch_size=8,           # model processes n samples at a time
+    per_device_eval_batch_size=32,           # evaluates n samples at a time
+    num_train_epochs=14,                     # Max full passes over train_ds
+    weight_decay=0.01,                       # L2 regularization to reduce overfitting
+    warmup_steps=0.1,                        # Linearly ramp LR over first 10% of steps
+    bf16=True,                              
+    load_best_model_at_end=True,             # Reload the best checkpoint when training ends
+    metric_for_best_model="macro_f1",        # Validation metric used to pick the best model
+    greater_is_better=True,                  # Higher macro_f1 means a better model
+    save_total_limit=1,                      # Only keep the single best checkpoint on disk
+    seed=42,                                
+    logging_steps=10,                       
+    report_to="none",                       
 )
 
 trainer = WeightedTrainer(
@@ -119,7 +120,7 @@ trainer = WeightedTrainer(
     processing_class=tokenizer,
     data_collator=DataCollatorWithPadding(tokenizer=tokenizer),
     compute_metrics=compute_metrics,
-    callbacks=[EarlyStoppingCallback(early_stopping_patience=2)],
+    callbacks=[EarlyStoppingCallback(early_stopping_patience=4)],
 )
 
 # --- 6. Train & Evaluate on Gold Test Set ---
