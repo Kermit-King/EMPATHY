@@ -19,15 +19,22 @@ MODEL_ID = "xlm-roberta-base"
 LABEL2ID = {"Magalang": 0, "Neutral": 1, "Bastos": 2}
 ID2LABEL = {v: k for k, v in LABEL2ID.items()}
 
-# Update these paths once your groupmate finishes the Gold Val/Test split
-TRAIN_PATH = "data/train_silver.csv"
+# Paths to Silver training set and Gold Val/Test splits
+TRAIN_PATH = "train_silver_433.csv"
 VAL_PATH = "data/val_gold.csv"
 TEST_PATH = "data/test_gold.csv"
 
 # --- 2. Load Data ---
 def load_split(path: str) -> Dataset:
-    df = pd.read_csv(path)
-    df["label"] = df["label"].str.strip().map(LABEL2ID)
+    df = pd.read_csv(path, encoding="utf-8-sig")
+    if "label" in df.columns:
+        label_col = "label"
+    elif "Final_Label" in df.columns:
+        label_col = "Final_Label"
+    else:
+        raise ValueError(f"Could not find 'label' or 'Final_Label' column in {path}. Found: {list(df.columns)}")
+
+    df["label"] = df[label_col].astype(str).str.strip().str.title().map(LABEL2ID)
     df = df.dropna(subset=["context", "response", "label"])
     df["label"] = df["label"].astype(int)
     return Dataset.from_pandas(df[["context", "response", "label"]], preserve_index=False)
