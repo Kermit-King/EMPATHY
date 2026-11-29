@@ -3,6 +3,8 @@
 venv/
 env/
 ENV/
+xlmr_env/
+*_env/
 
 # Python cache and bytecode
 __pycache__/
