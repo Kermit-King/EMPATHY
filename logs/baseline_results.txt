@@ -1,0 +1,99 @@
+﻿========================================================================
+TF-IDF + LOGISTIC REGRESSION BASELINE
+========================================================================
+Loaded train_silver_433.csv     | Label col: label       | Rows: 433 (dropped: 0)
+Loaded data\val_gold.csv        | Label col: Final_Label | Rows:  84 (dropped: 0)
+Loaded data\test_gold.csv       | Label col: Final_Label | Rows:  83 (dropped: 0)
+
+========================================================================
+EVALUATING Setup A (context + response)
+========================================================================
+
+Validation Tuning Results (selecting best C by Macro F1):
+----------------------------------------------------
+     C |   Val Macro F1 |   Val Accuracy
+----------------------------------------------------
+   0.1 |         0.5627 |         0.5952
+   0.5 |         0.5755 |         0.6071
+   1.0 |         0.5673 |         0.5952
+   2.0 |         0.6103 |         0.6310
+   5.0 |         0.6103 |         0.6310
+----------------------------------------------------
+Selected Best C = 2.0 (Val Macro F1 = 0.6103, Val Accuracy = 0.6310)
+
+--- Final Evaluation on Gold Test Set (Setup A (context + response), C=2.0) ---
+Test Macro F1 : 0.5387
+Test Accuracy : 0.5904
+
+Classification Report:
+              precision    recall  f1-score   support
+
+    Magalang     0.6818    0.5357    0.6000        28
+     Neutral     0.7073    0.6170    0.6591        47
+      Bastos     0.2500    0.6250    0.3571         8
+
+    accuracy                         0.5904        83
+   macro avg     0.5464    0.5926    0.5387        83
+weighted avg     0.6546    0.5904    0.6101        83
+
+Confusion Matrix (label order: ['Magalang', 'Neutral', 'Bastos']):
+               Pred_Magalang  Pred_Neutral  Pred_Bastos
+True_Magalang             15             9            4
+True_Neutral               7            29           11
+True_Bastos                0             3            5
+
+Raw Confusion Matrix:
+ [[15  9  4]
+ [ 7 29 11]
+ [ 0  3  5]]
+
+========================================================================
+EVALUATING Setup B (response only)
+========================================================================
+
+Validation Tuning Results (selecting best C by Macro F1):
+----------------------------------------------------
+     C |   Val Macro F1 |   Val Accuracy
+----------------------------------------------------
+   0.1 |         0.6513 |         0.7024
+   0.5 |         0.6439 |         0.7024
+   1.0 |         0.6539 |         0.7143
+   2.0 |         0.6314 |         0.7024
+   5.0 |         0.6114 |         0.6786
+----------------------------------------------------
+Selected Best C = 1.0 (Val Macro F1 = 0.6539, Val Accuracy = 0.7143)
+
+--- Final Evaluation on Gold Test Set (Setup B (response only), C=1.0) ---
+Test Macro F1 : 0.5514
+Test Accuracy : 0.5904
+
+Classification Report:
+              precision    recall  f1-score   support
+
+    Magalang     0.7273    0.5714    0.6400        28
+     Neutral     0.7500    0.5745    0.6506        47
+      Bastos     0.2400    0.7500    0.3636         8
+
+    accuracy                         0.5904        83
+   macro avg     0.5724    0.6320    0.5514        83
+weighted avg     0.6932    0.5904    0.6194        83
+
+Confusion Matrix (label order: ['Magalang', 'Neutral', 'Bastos']):
+               Pred_Magalang  Pred_Neutral  Pred_Bastos
+True_Magalang             16             7            5
+True_Neutral               6            27           14
+True_Bastos                0             2            6
+
+Raw Confusion Matrix:
+ [[16  7  5]
+ [ 6 27 14]
+ [ 0  2  6]]
+
+========================================================================
+SUMMARY COMPARISON (SETUP A vs. SETUP B)
+========================================================================
+Setup                          | Best C |   Val F1 |  Test F1 | Test Acc
+------------------------------------------------------------------------
+Setup A (context + response)   |    2.0 |   0.6103 |   0.5387 |   0.5904
+Setup B (response only)        |    1.0 |   0.6539 |   0.5514 |   0.5904
+========================================================================
