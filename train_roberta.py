@@ -134,6 +134,27 @@ y_true = test_preds.label_ids
 print(classification_report(y_true, y_pred, target_names=["Magalang", "Neutral", "Bastos"]))
 print("Confusion Matrix:\n", confusion_matrix(y_true, y_pred))
 
+# Export row-level predictions on the 83 Gold Test samples
+from pathlib import Path
+Path("logs").mkdir(parents=True, exist_ok=True)
+probs = torch.softmax(torch.tensor(test_preds.predictions), dim=-1).numpy()
+raw_test_df = pd.read_csv(TEST_PATH, encoding="utf-8-sig")
+roberta_out = pd.DataFrame({
+    "row_id": range(1, len(raw_test_df) + 1),
+    "thread_id": raw_test_df["thread_id"],
+    "category": raw_test_df["category"],
+    "context": raw_test_df["context"],
+    "response": raw_test_df["response"],
+    "true_label": [ID2LABEL[int(i)] for i in y_true],
+    "roberta_pred": [ID2LABEL[int(i)] for i in y_pred],
+    "roberta_correct": y_pred == y_true,
+    "roberta_prob_Magalang": probs[:, 0].round(4),
+    "roberta_prob_Neutral": probs[:, 1].round(4),
+    "roberta_prob_Bastos": probs[:, 2].round(4),
+})
+roberta_out.to_csv("logs/roberta_test_predictions.csv", index=False, encoding="utf-8-sig")
+print("Saved row-level XLM-RoBERTa predictions to logs/roberta_test_predictions.csv")
+
 # Save the best model locally for inference
 trainer.save_model("./saved_models/xlmr_best")
 tokenizer.save_pretrained("./saved_models/xlmr_best")

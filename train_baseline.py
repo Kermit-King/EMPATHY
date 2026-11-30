@@ -257,7 +257,44 @@ def run_setup(
         "val_acc": best_val_acc,
         "test_macro_f1": test_macro_f1,
         "test_acc": test_acc,
+        "test_preds": test_preds,
+        "test_probs": best_pipeline.predict_proba(X_test),
+        "classes": list(best_pipeline.classes_),
     }
+
+
+def export_test_predictions(
+    test_df: pd.DataFrame,
+    setup_a_res: dict,
+    setup_b_res: dict,
+    out_path: Path = Path("logs/tfidf_test_predictions.csv"),
+) -> None:
+    """Save row-level TF-IDF predictions for all 83 Gold Test samples."""
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+
+    export_df = pd.DataFrame(
+        {
+            "row_id": range(1, len(test_df) + 1),
+            "thread_id": test_df["thread_id"] if "thread_id" in test_df.columns else "",
+            "category": test_df["category"] if "category" in test_df.columns else "",
+            "context": test_df["context"],
+            "response": test_df["response"],
+            "true_label": test_df["label"],
+            "tfidf_setupA_pred": setup_a_res["test_preds"],
+            "tfidf_setupA_correct": setup_a_res["test_preds"] == test_df["label"].to_numpy(),
+            "tfidf_setupB_pred": setup_b_res["test_preds"],
+            "tfidf_setupB_correct": setup_b_res["test_preds"] == test_df["label"].to_numpy(),
+        }
+    )
+
+    # Include class probabilities for both setups (in Magalang, Neutral, Bastos order)
+    for prefix, res in (("tfidf_setupA", setup_a_res), ("tfidf_setupB", setup_b_res)):
+        class_to_idx = {cls: i for i, cls in enumerate(res["classes"])}
+        for lbl in LABELS:
+            export_df[f"{prefix}_prob_{lbl}"] = res["test_probs"][:, class_to_idx[lbl]].round(4)
+
+    export_df.to_csv(out_path, index=False, encoding="utf-8-sig")
+    print(f"\nSaved {len(export_df)} row-level TF-IDF test predictions to: {out_path}")
 
 
 def main() -> None:
@@ -271,22 +308,21 @@ def main() -> None:
     test_df = load_split(TEST_PATH)
 
     # Step 2: Run Setup A (context + response) and Setup B (response only)
-    results = [
-        run_setup(
-            setup_name="Setup A (context + response)",
-            mode="context_response",
-            train_df=train_df,
-            val_df=val_df,
-            test_df=test_df,
-        ),
-        run_setup(
-            setup_name="Setup B (response only)",
-            mode="response_only",
-            train_df=train_df,
-            val_df=val_df,
-            test_df=test_df,
-        ),
-    ]
+    setup_a_res = run_setup(
+        setup_name="Setup A (context + response)",
+        mode="context_response",
+        train_df=train_df,
+        val_df=val_df,
+        test_df=test_df,
+    )
+    setup_b_res = run_setup(
+        setup_name="Setup B (response only)",
+        mode="response_only",
+        train_df=train_df,
+        val_df=val_df,
+        test_df=test_df,
+    )
+    results = [setup_a_res, setup_b_res]
 
     # Step 3: Side-by-side comparison summary
     print("\n" + "=" * 72)
@@ -304,6 +340,9 @@ def main() -> None:
             f"{res['test_acc']:>8.4f}"
         )
     print("=" * 72)
+
+    # Step 4: Export row-level predictions for the 83 Gold Test samples
+    export_test_predictions(test_df, setup_a_res, setup_b_res)
 
 
 if __name__ == "__main__":
